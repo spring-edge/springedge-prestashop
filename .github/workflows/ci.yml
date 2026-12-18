@@ -1,0 +1,26 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.2', '8.4']
+    container: php:${{ matrix.php }}-cli
+    steps:
+      - uses: actions/checkout@v4
+      - name: php -l on every file
+        run: find springedgesms -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Unit tests (PrestaShop stand-ins and a local SpringEdge stand-in, nothing is sent)
+        run: php tests/run.php
