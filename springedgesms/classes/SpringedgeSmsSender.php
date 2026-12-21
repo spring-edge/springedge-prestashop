@@ -97,16 +97,66 @@ class SpringedgeSmsSender
     }
 
     /**
-     * Send the configured message of one event.
+     * Send the configured message of one event, on the event's channel:
+     * sms (default, exactly as before WhatsApp existed), whatsapp, whatsapp_sms (SMS only when WhatsApp
+     * certainly did not send it), or both.
      *
      * @param string $eventKey state_<id>, admin_new_order, welcome
      * @param string $phone Normalised phone
      * @param array $values Placeholder values
      * @param array $opts force (skip duplicate check), event (log name), spec (override)
      *
-     * @return array ok, status (sent|failed|skipped|disabled|duplicate), error, log_id
+     * @return array ok, status (sent|failed|skipped|disabled|duplicate|unknown), error, log_id, channel (what went: sms|whatsapp|both|'')
      */
     public static function sendEvent($eventKey, $phone, array $values, $idOrder = 0, $idCustomer = 0, array $opts = array())
+    {
+        $spec = isset($opts['spec']) ? $opts['spec'] : SpringedgeSmsSettings::event($eventKey);
+        $channel = isset($spec['channel']) ? $spec['channel'] : 'sms';
+        if ('sms' === $channel) {
+            $r = self::sendSms($eventKey, $phone, $values, $idOrder, $idCustomer, $opts);
+            $r['channel'] = $r['ok'] ? 'sms' : '';
+
+            return $r;
+        }
+        $res = array('ok' => false, 'status' => 'disabled', 'error' => '', 'log_id' => 0, 'channel' => '');
+        if (!SpringedgeSmsSettings::isActive($spec)) {
+            return $res;
+        }
+        $logEvent = isset($opts['event']) ? $opts['event'] : $eventKey;
+        $force = !empty($opts['force']);
+        if ('whatsapp_sms' === $channel && !$force && '' !== $phone && SpringedgeSmsLog::alreadySent($logEvent, $idOrder, $idCustomer, $phone)) {
+            // The SMS fallback already went for this event: do not try WhatsApp again.
+            $res['status'] = 'duplicate';
+
+            return $res;
+        }
+        $wa = SpringedgeSmsWhatsApp::sendEvent($logEvent, $phone, $values, $spec, $idOrder, $idCustomer, $opts);
+        if ('whatsapp' === $channel || ('whatsapp_sms' === $channel && ($wa['ok'] || !$wa['fallback_ok']))) {
+            $wa['channel'] = $wa['ok'] ? 'whatsapp' : '';
+            unset($wa['fallback_ok']);
+
+            return $wa;
+        }
+        $sms = self::sendSms($eventKey, $phone, $values, $idOrder, $idCustomer, $opts);
+        if ('both' === $channel) {
+            $sms['ok'] = $wa['ok'] && $sms['ok'];
+            $sms['channel'] = $wa['ok'] && 'sent' === $sms['status'] ? 'both' : ($wa['ok'] ? 'whatsapp' : ('sent' === $sms['status'] ? 'sms' : ''));
+            if ('' !== $wa['error']) {
+                $sms['error'] = trim('WhatsApp: ' . $wa['error'] . ' ' . $sms['error']);
+            }
+
+            return $sms;
+        }
+        $sms['channel'] = $sms['ok'] ? 'sms' : '';
+        $sms['error'] = trim('WhatsApp not sent (' . $wa['error'] . '), SMS instead. ' . $sms['error']);
+
+        return $sms;
+    }
+
+    /**
+     * The SMS of an event (unchanged behaviour of the 0.1 module).
+     */
+    private static function sendSms($eventKey, $phone, array $values, $idOrder = 0, $idCustomer = 0, array $opts = array())
     {
         $spec = isset($opts['spec']) ? $opts['spec'] : SpringedgeSmsSettings::event($eventKey);
         $logEvent = isset($opts['event']) ? $opts['event'] : $eventKey;

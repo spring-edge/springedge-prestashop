@@ -7,7 +7,7 @@ file_put_contents($log, json_encode($rec) . "\n", FILE_APPEND);
 $m = isset($_POST['message']) ? $_POST['message'] : ''; $id = isset($_POST['messageid']) ? $_POST['messageid'] : '';
 $limitMark = $dir . '/springedge-ps.limit';
 if (strpos($path, 'control/') !== false) { exit; }
-if (!isset($_POST['apikey']) || $_POST['apikey'] !== 'GOOD') { echo '{"error":"Invalid API Key"}'; return; }
+if (!isset($_POST['apikey']) || !in_array($_POST['apikey'], array('GOOD', 'test-key'), true)) { echo '{"error":"Invalid API Key"}'; return; }
 if (strpos($path, 'status/credit') !== false) { echo '{"credits":101}'; return; }
 if (strpos($path, 'get_headers') !== false) { echo '{"headers":[{"header_name":"SEDEMO","type":"Transactional","templates":2},{"header_name":"624262","type":"Promotional","templates":1}]}'; return; }
 if (strpos($path, 'get_templates') !== false) {

@@ -76,6 +76,36 @@
   </div>
 
   <div class="panel">
+    <div class="panel-heading">{l s='WhatsApp (optional)' mod='springedgesms'}</div>
+    <p>{l s='Same SpringEdge account and API key; WhatsApp must be turned on for your account. Every message stays on SMS until you change its channel below.' mod='springedgesms'}</p>
+    <div class="form-group">
+      <label class="control-label col-lg-3" for="se_wa_pnid">{l s='Phone number ID' mod='springedgesms'}</label>
+      <div class="col-lg-4"><input type="text" class="form-control" id="se_wa_pnid" name="wa_phone_number_id" value="{$se_wa_pnid|escape:'html':'UTF-8'}" maxlength="40"></div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3" for="se_wa_waba">{l s='WABA ID' mod='springedgesms'}</label>
+      <div class="col-lg-4">
+        <input type="text" class="form-control" id="se_wa_waba" name="wa_waba_id" value="{$se_wa_waba|escape:'html':'UTF-8'}" maxlength="40">
+        <p class="help-block">{l s='Both IDs are in the SpringEdge panel: WhatsApp > Connections.' mod='springedgesms'}</p>
+      </div>
+    </div>
+    <details class="form-group">
+      <summary class="col-lg-offset-3 col-lg-6">{l s='Advanced' mod='springedgesms'}</summary>
+      <div class="form-group">
+        <label class="control-label col-lg-3" for="se_wa_base_url">{l s='WhatsApp API address' mod='springedgesms'}</label>
+        <div class="col-lg-5">
+          <input type="text" class="form-control" id="se_wa_base_url" name="wa_base_url" value="{$se_wa_base_url|escape:'html':'UTF-8'}" placeholder="{$se_wa_default_base|escape:'html':'UTF-8'}">
+          <p class="help-block">{l s='Leave empty. Only change it for testing.' mod='springedgesms'}</p>
+        </div>
+      </div>
+    </details>
+    <div class="form-group"><div class="col-lg-offset-3 col-lg-6">
+      <button type="submit" name="submitSpringedgeSms" value="1" class="btn btn-default" onclick="document.getElementById('se_action').value='wa_check';">{l s='Save and check WhatsApp' mod='springedgesms'}</button>
+      <p class="help-block">{l s='Checks the number and loads your approved WhatsApp templates. Nothing is sent.' mod='springedgesms'}</p>
+    </div></div>
+  </div>
+
+  <div class="panel">
     <div class="panel-heading">{l s='Messages' mod='springedgesms'}</div>
     <p>{l s='Tick a row, pick one of your approved templates and fill each blank (each {#var#} in the template). Type fixed text or use a field such as {firstname}. SpringEdge delivers a message only if it matches the approved template.' mod='springedgesms'}</p>
     <p><small>{l s='Fields:' mod='springedgesms'}
@@ -84,13 +114,19 @@
       {foreach from=$se_placeholders key=pk item=pd}<option value="{ldelim}{$pk|escape:'html':'UTF-8'}{rdelim}">{$pd|escape:'html':'UTF-8'}</option>{/foreach}
     </datalist>
     <table class="table" id="se-events">
-      <thead><tr><th>{l s='On' mod='springedgesms'}</th><th>{l s='When' mod='springedgesms'}</th><th>{l s='Template and blanks' mod='springedgesms'}</th></tr></thead>
+      <thead><tr><th>{l s='On' mod='springedgesms'}</th><th>{l s='When' mod='springedgesms'}</th><th>{l s='Send by' mod='springedgesms'}</th><th>{l s='Template and blanks' mod='springedgesms'}</th></tr></thead>
       <tbody>
       {foreach from=$se_rows item=r}
         <tr class="se-row" data-key="{$r.key|escape:'html':'UTF-8'}">
           <td><input type="checkbox" name="ev[{$r.key|escape:'html':'UTF-8'}][enabled]" value="1"{if $r.enabled} checked="checked"{/if}></td>
           <td>{$r.label|escape:'html':'UTF-8'}</td>
           <td>
+            <select class="form-control se-channel" name="ev[{$r.key|escape:'html':'UTF-8'}][channel]">
+              {foreach from=$se_channels key=ck item=cl}<option value="{$ck|escape:'html':'UTF-8'}"{if $ck == $r.channel} selected="selected"{/if}>{$cl|escape:'html':'UTF-8'}</option>{/foreach}
+            </select>
+          </td>
+          <td>
+            <div class="se-sms-part"{if $r.channel == 'whatsapp'} style="display:none"{/if}>
             <select class="form-control se-template" name="ev[{$r.key|escape:'html':'UTF-8'}][template]">
               <option value="">-</option>
               {assign var='se_tfound' value=false}
@@ -104,6 +140,22 @@
               {foreach from=$r.slots item=s name=sl}
                 <input type="text" list="se-fields" class="form-control" style="margin-top:4px" name="ev[{$r.key|escape:'html':'UTF-8'}][slots][]" value="{$s|escape:'html':'UTF-8'}" placeholder="{l s='Blank' mod='springedgesms'} {$smarty.foreach.sl.iteration|intval}">
               {/foreach}
+            </div>
+            </div>
+            <div class="se-wa-part"{if $r.channel == 'sms'} style="display:none"{/if}>
+              <label style="margin-top:6px">{l s='WhatsApp template' mod='springedgesms'}</label>
+              <select class="form-control" name="ev[{$r.key|escape:'html':'UTF-8'}][wa_template]">
+                <option value="">-</option>
+                {assign var='se_wfound' value=false}
+                {foreach from=$se_wa_templates item=wt}
+                  {if $wt.ref == $r.wa_template}{assign var='se_wfound' value=true}{/if}
+                  <option value="{$wt.ref|escape:'html':'UTF-8'}"{if $wt.ref == $r.wa_template} selected="selected"{/if}>{$wt.label|escape:'html':'UTF-8'}</option>
+                {/foreach}
+                {if $r.wa_template && !$se_wfound}<option value="{$r.wa_template|escape:'html':'UTF-8'}" selected="selected">{$r.wa_template|escape:'html':'UTF-8'}</option>{/if}
+              </select>
+              <textarea class="form-control" style="margin-top:4px" rows="2" name="ev[{$r.key|escape:'html':'UTF-8'}][wa_values]" placeholder="{l s='Values, one per line, in the order of the template variables (or name=value for named variables)' mod='springedgesms'}">{$r.wa_values|escape:'html':'UTF-8'}</textarea>
+              <input type="text" class="form-control" style="margin-top:4px" name="ev[{$r.key|escape:'html':'UTF-8'}][wa_header]" value="{$r.wa_header|escape:'html':'UTF-8'}" placeholder="{l s='Header: text, or https:// link to the image or PDF (only if the template has a header)' mod='springedgesms'}">
+              <textarea class="form-control" style="margin-top:4px" rows="1" name="ev[{$r.key|escape:'html':'UTF-8'}][wa_buttons]" placeholder="{l s='Button values, one per line, in button order (only buttons that take a value)' mod='springedgesms'}">{$r.wa_buttons|escape:'html':'UTF-8'}</textarea>
             </div>
           </td>
         </tr>
@@ -134,6 +186,31 @@
     <div class="form-group"><div class="col-lg-offset-3 col-lg-6">
       <button type="submit" name="submitSpringedgeSms" value="1" class="btn btn-default" onclick="document.getElementById('se_action').value='test';">{l s='Save and send test' mod='springedgesms'}</button>
       <p class="help-block">{l s='A real SMS is sent and one credit is used.' mod='springedgesms'}</p>
+    </div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-heading">{l s='Send a test WhatsApp' mod='springedgesms'}</div>
+    <div class="form-group">
+      <label class="control-label col-lg-3" for="se_test_wa_phone">{l s='Phone' mod='springedgesms'}</label>
+      <div class="col-lg-3"><input type="text" class="form-control" id="se_test_wa_phone" name="test_wa_phone" value=""></div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3" for="se_test_wa_template">{l s='WhatsApp template' mod='springedgesms'}</label>
+      <div class="col-lg-6">
+        <select class="form-control" id="se_test_wa_template" name="test_wa_template">
+          <option value="">-</option>
+          {foreach from=$se_wa_templates item=wt}<option value="{$wt.ref|escape:'html':'UTF-8'}">{$wt.label|escape:'html':'UTF-8'}</option>{/foreach}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="control-label col-lg-3" for="se_test_wa_values">{l s='Values (one per line)' mod='springedgesms'}</label>
+      <div class="col-lg-4"><textarea class="form-control" id="se_test_wa_values" name="test_wa_values" rows="3"></textarea></div>
+    </div>
+    <div class="form-group"><div class="col-lg-offset-3 col-lg-6">
+      <button type="submit" name="submitSpringedgeSms" value="1" class="btn btn-default" onclick="document.getElementById('se_action').value='wa_test';">{l s='Save and send test WhatsApp' mod='springedgesms'}</button>
+      <p class="help-block">{l s='A real WhatsApp message is sent and charged by SpringEdge.' mod='springedgesms'}</p>
     </div></div>
   </div>
 

@@ -6,6 +6,17 @@
  */
 (function () {
   'use strict';
+  // Channel: show the SMS part unless WhatsApp only, the WhatsApp part unless SMS only.
+  function showParts(sel) {
+    var row = sel.closest('.se-row');
+    var sms = row.querySelector('.se-sms-part');
+    var wa = row.querySelector('.se-wa-part');
+    if (sms) { sms.style.display = sel.value === 'whatsapp' ? 'none' : ''; }
+    if (wa) { wa.style.display = sel.value === 'sms' ? 'none' : ''; }
+  }
+  document.addEventListener('change', function (ev) {
+    if (ev.target.classList && ev.target.classList.contains('se-channel')) { showParts(ev.target); }
+  });
   // When a template is chosen, rebuild the blank inputs: one per {#var#}.
   document.addEventListener('change', function (ev) {
     var sel = ev.target;

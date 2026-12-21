@@ -60,9 +60,11 @@ class AdminSpringedgeSmsLogController extends ModuleAdminController
     {
         if (Tools::isSubmit('submitSpringedgeRefresh')) {
             $r = SpringedgeSmsLog::refreshAwaiting(30);
-            $flash = array('ok' => sprintf($this->module->l('Checked %1$d messages, %2$d changed.'), $r['checked'], $r['updated']));
-            if ('' !== $r['error']) {
-                $flash['error'] = $r['error'];
+            $w = SpringedgeSmsWhatsApp::refreshStatus(30);
+            $flash = array('ok' => sprintf($this->module->l('Checked %1$d messages, %2$d changed.'), $r['checked'] + $w['checked'], $r['updated'] + $w['updated']));
+            $errors = array_filter(array($r['error'], '' !== $w['error'] ? 'WhatsApp: ' . $w['error'] : ''));
+            if ($errors) {
+                $flash['error'] = implode(' ', $errors);
             }
             $this->flashAndRedirect($flash);
 
@@ -98,11 +100,19 @@ class AdminSpringedgeSmsLogController extends ModuleAdminController
         $state = new OrderState((int) substr($event, 6), (int) $this->context->language->id);
         $values = SpringedgeSmsValues::forOrder($order, isset($state->name) ? (string) $state->name : '');
         $r = SpringedgeSmsSender::sendEvent($event, SpringedgeSmsValues::orderPhone($order), $values, $idOrder, 0, array('force' => true, 'event' => 'manual'));
+        if ('both' === $r['channel']) {
+            return array('ok' => $this->module->l('WhatsApp and SMS sent.'));
+        }
+        if ('whatsapp' === $r['channel']) {
+            return 'sent' === $r['status'] || $r['ok']
+                ? array('ok' => $this->module->l('WhatsApp sent.'))
+                : array('error' => $this->module->l('WhatsApp sent, SMS not sent:') . ' ' . $r['error']);
+        }
         if ('sent' === $r['status']) {
-            return array('ok' => $this->module->l('SMS sent.'));
+            return array('ok' => '' !== $r['error'] ? $this->module->l('SMS sent.') . ' ' . $r['error'] : $this->module->l('SMS sent.'));
         }
 
-        return array('error' => $this->module->l('SMS not sent:') . ' ' . ('' !== $r['error'] ? $r['error'] : $r['status']));
+        return array('error' => $this->module->l('Not sent:') . ' ' . ('' !== $r['error'] ? $r['error'] : $r['status']));
     }
 
     public function initContent()

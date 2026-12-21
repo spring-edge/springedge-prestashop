@@ -24,6 +24,7 @@ require_once dirname(__FILE__) . '/classes/SpringedgeSmsLogEntry.php';
 require_once dirname(__FILE__) . '/classes/SpringedgeSmsLog.php';
 require_once dirname(__FILE__) . '/classes/SpringedgeSmsSender.php';
 require_once dirname(__FILE__) . '/classes/SpringedgeSmsValues.php';
+require_once dirname(__FILE__) . '/classes/SpringedgeSmsWhatsApp.php';
 
 class SpringedgeSms extends Module
 {
@@ -31,7 +32,7 @@ class SpringedgeSms extends Module
     {
         $this->name = 'springedgesms';
         $this->tab = 'emailing';
-        $this->version = '0.1.0';
+        $this->version = '0.2.0';
         $this->author = 'Spring Edge';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -46,7 +47,7 @@ class SpringedgeSms extends Module
         );
         parent::__construct();
         $this->displayName = $this->l('SpringEdge SMS');
-        $this->description = $this->l('Send order status, new order alert and welcome SMS through your SpringEdge account (DLT templates, Indian numbers).');
+        $this->description = $this->l('Send order status, new order alert and welcome messages by SMS (DLT templates) or WhatsApp through your SpringEdge account.');
         $this->confirmUninstall = $this->l('Remove the module settings and the SMS log?');
     }
 
@@ -142,6 +143,21 @@ class SpringedgeSms extends Module
         }
         $cb = (string) Tools::getValue('callback_mode');
         $cb = in_array($cb, array('auto', 'on', 'off'), true) ? $cb : 'auto';
+        $waPnid = trim((string) Tools::getValue('wa_phone_number_id'));
+        $waWaba = trim((string) Tools::getValue('wa_waba_id'));
+        $waBase = trim((string) Tools::getValue('wa_base_url'));
+        if ('' !== $waPnid && !preg_match('/^[A-Za-z0-9_\-]{1,40}$/', $waPnid)) {
+            $errors[] = $this->l('The WhatsApp Phone number ID may only contain letters, digits, - and _.');
+            $waPnid = '';
+        }
+        if ('' !== $waWaba && !preg_match('/^[A-Za-z0-9_\-]{1,40}$/', $waWaba)) {
+            $errors[] = $this->l('The WhatsApp WABA ID may only contain letters, digits, - and _.');
+            $waWaba = '';
+        }
+        if ('' !== $waBase && !preg_match('#^https?://[^\s/]+#i', $waBase)) {
+            $errors[] = $this->l('The WhatsApp API address must start with http:// or https://');
+            $waBase = '';
+        }
 
         $keyChanged = $key !== SpringedgeSmsSettings::apiKey() || $base !== trim((string) Configuration::get(SpringedgeSmsSettings::K_BASE_URL));
         Configuration::updateValue(SpringedgeSmsSettings::K_API_KEY, $key);
@@ -151,6 +167,9 @@ class SpringedgeSms extends Module
         Configuration::updateValue(SpringedgeSmsSettings::K_ADMIN_PHONES, implode(', ', $phones));
         Configuration::updateValue(SpringedgeSmsSettings::K_CALLBACK, $cb);
         Configuration::updateValue(SpringedgeSmsSettings::K_RETENTION, (string) max(0, min(3650, (int) Tools::getValue('retention'))));
+        Configuration::updateValue(SpringedgeSmsSettings::K_WA_PNID, $waPnid);
+        Configuration::updateValue(SpringedgeSmsSettings::K_WA_WABA, $waWaba);
+        Configuration::updateValue(SpringedgeSmsSettings::K_WA_BASE_URL, $waBase);
         if ($keyChanged) {
             SpringedgeSmsApi::resume();
             SpringedgeSmsApi::clearCache();
@@ -165,6 +184,11 @@ class SpringedgeSms extends Module
                         'enabled' => !empty($e['enabled']),
                         'template' => isset($e['template']) ? (string) $e['template'] : '',
                         'slots' => isset($e['slots']) && is_array($e['slots']) ? array_values($e['slots']) : array(),
+                        'channel' => isset($e['channel']) ? (string) $e['channel'] : 'sms',
+                        'wa_template' => isset($e['wa_template']) ? (string) $e['wa_template'] : '',
+                        'wa_values' => isset($e['wa_values']) ? (string) $e['wa_values'] : '',
+                        'wa_header' => isset($e['wa_header']) ? (string) $e['wa_header'] : '',
+                        'wa_buttons' => isset($e['wa_buttons']) ? (string) $e['wa_buttons'] : '',
                     );
                 }
             }
@@ -194,6 +218,26 @@ class SpringedgeSms extends Module
                 } else {
                     $errors[] = $bal['error'];
                 }
+            }
+        }
+        if ('wa_check' === $action || 'wa_test' === $action) {
+            $chk = SpringedgeSmsWhatsApp::check();
+            if ($chk['ok']) {
+                $notes[] = $chk['text'];
+            } else {
+                $errors[] = $this->l('WhatsApp:') . ' ' . $chk['text'];
+            }
+        }
+        if ('wa_test' === $action) {
+            $res = $this->sendWhatsAppTest(
+                (string) Tools::getValue('test_wa_phone'),
+                (string) Tools::getValue('test_wa_template'),
+                (string) Tools::getValue('test_wa_values')
+            );
+            if ($res['ok']) {
+                $notes[] = $this->l('Test WhatsApp sent. See the SMS log for its status.');
+            } else {
+                $errors[] = $this->l('Test WhatsApp not sent:') . ' ' . Tools::safeOutput($res['error']);
             }
         }
         if ('test' === $action) {
@@ -238,6 +282,21 @@ class SpringedgeSms extends Module
         return array('ok' => $r['ok'], 'error' => $r['error']);
     }
 
+    private function sendWhatsAppTest($rawPhone, $template, $values)
+    {
+        $phone = SpringedgeSmsPhone::normalize($rawPhone, SpringedgeSmsSettings::country());
+        if ('' === $phone) {
+            return array('ok' => false, 'error' => $this->l('Enter a valid test phone number.'));
+        }
+        if ('' === trim($template)) {
+            return array('ok' => false, 'error' => $this->l('Choose a WhatsApp template for the test.'));
+        }
+        $spec = SpringedgeSmsSettings::cleanEvent(array('enabled' => 1, 'channel' => 'whatsapp', 'wa_template' => $template, 'wa_values' => $values));
+        $r = SpringedgeSmsSender::sendEvent('test', $phone, array(), 0, 0, array('spec' => $spec, 'force' => true));
+
+        return array('ok' => $r['ok'], 'error' => $r['error']);
+    }
+
     private function configVars($token)
     {
         $sender = SpringedgeSmsSettings::sender();
@@ -252,6 +311,10 @@ class SpringedgeSms extends Module
             $rows[] = $this->rowVars('state_' . (int) $st['id_order_state'], sprintf($this->l('Order status: %s'), $st['name']), $saved);
         }
         $cb = SpringedgeSmsSettings::callbackMode();
+        $waTemplates = array();
+        foreach (SpringedgeSmsWhatsApp::cachedTemplates() as $t) {
+            $waTemplates[] = array('ref' => $t['name'] . '|' . $t['language'], 'label' => SpringedgeSmsWhatsApp::describe($t));
+        }
 
         return array(
             'se_token' => $token,
@@ -271,6 +334,17 @@ class SpringedgeSms extends Module
             'se_callback_url' => SpringedgeSmsSettings::callbackUrl(),
             'se_log_url' => $this->context->link->getAdminLink('AdminSpringedgeSmsLog'),
             'se_signup_url' => 'https://www.springedge.com/signup',
+            'se_wa_pnid' => SpringedgeSmsSettings::waPhoneNumberId(),
+            'se_wa_waba' => SpringedgeSmsSettings::waWabaId(),
+            'se_wa_base_url' => SpringedgeSmsSettings::waBaseUrl(),
+            'se_wa_default_base' => 'https://web.springedge.com/api/whatsapp/v1',
+            'se_wa_templates' => $waTemplates,
+            'se_channels' => array(
+                'sms' => $this->l('SMS'),
+                'whatsapp' => $this->l('WhatsApp'),
+                'whatsapp_sms' => $this->l('WhatsApp, SMS if WhatsApp refuses'),
+                'both' => $this->l('WhatsApp and SMS'),
+            ),
         );
     }
 
@@ -283,7 +357,11 @@ class SpringedgeSms extends Module
             $slots[] = isset($spec['slots'][$i]) ? $spec['slots'][$i] : '';
         }
 
-        return array('key' => $key, 'label' => $label, 'enabled' => $spec['enabled'], 'template' => $spec['template'], 'slots' => $slots);
+        return array(
+            'key' => $key, 'label' => $label, 'enabled' => $spec['enabled'], 'template' => $spec['template'], 'slots' => $slots,
+            'channel' => $spec['channel'], 'wa_template' => $spec['wa_template'], 'wa_values' => implode("\n", $spec['wa_values']),
+            'wa_header' => $spec['wa_header'], 'wa_buttons' => implode("\n", $spec['wa_buttons']),
+        );
     }
 
     public function hookActionAdminControllerSetMedia()
@@ -325,7 +403,7 @@ class SpringedgeSms extends Module
             }
             $key = 'state_' . (int) $state->id;
             $spec = SpringedgeSmsSettings::event($key);
-            if (empty($spec['enabled']) || '' === $spec['template']) {
+            if (!SpringedgeSmsSettings::isActive($spec)) {
                 return;
             }
             $values = SpringedgeSmsValues::forOrder($order, $this->stateName($state->name));
@@ -365,7 +443,7 @@ class SpringedgeSms extends Module
                 return;
             }
             $spec = SpringedgeSmsSettings::event(SpringedgeSmsSettings::EVENT_WELCOME);
-            if (empty($spec['enabled']) || '' === $spec['template']) {
+            if (!SpringedgeSmsSettings::isActive($spec)) {
                 return;
             }
             if (null === $phone) {
@@ -394,7 +472,7 @@ class SpringedgeSms extends Module
         $langId = (int) $this->context->language->id;
         foreach (OrderState::getOrderStates($langId) as $st) {
             $k = 'state_' . (int) $st['id_order_state'];
-            if (isset($saved[$k]) && '' !== $saved[$k]['template']) {
+            if (isset($saved[$k]) && SpringedgeSmsSettings::isActive(array_merge($saved[$k], array('enabled' => 1)))) {
                 $choices[] = array('key' => $k, 'label' => $st['name']);
             }
         }
@@ -412,7 +490,7 @@ class SpringedgeSms extends Module
             'se_id_order' => $idOrder,
             'se_action' => $this->context->link->getAdminLink('AdminSpringedgeSmsLog'),
             'se_order_log' => $log,
-            'se_configured' => '' !== SpringedgeSmsSettings::apiKey() && '' !== SpringedgeSmsSettings::sender(),
+            'se_configured' => '' !== SpringedgeSmsSettings::apiKey() && ('' !== SpringedgeSmsSettings::sender() || SpringedgeSmsWhatsApp::configured()),
         ));
 
         return $this->display(__FILE__, 'views/templates/hook/admin_order.tpl');

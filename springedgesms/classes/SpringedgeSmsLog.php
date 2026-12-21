@@ -187,6 +187,32 @@ class SpringedgeSmsLog
         return array('checked' => $checked, 'updated' => $updated, 'error' => $error);
     }
 
+    /**
+     * WhatsApp rows that can still change (accepted, sent, delivered), newest first.
+     */
+    public static function whatsappOpen($limit = 30)
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT id_springedgesms_log, message_id, status FROM `' . _DB_PREFIX_ . self::TABLE . "` WHERE SUBSTR(event, 1, 3) = 'wa_' AND message_id <> ''"
+            . " AND status IN ('accepted', 'sent', 'delivered') ORDER BY id_springedgesms_log DESC LIMIT " . (int) $limit
+        );
+
+        return is_array($rows) ? $rows : array();
+    }
+
+    /**
+     * WhatsApp statuses are kept in lower case (sent, delivered, read, failed), apart from SMS reports.
+     */
+    public static function setWhatsAppStatus($id, $status, $why = '')
+    {
+        $data = array('updated_at' => self::now(), 'status' => pSQL(substr(strtolower(preg_replace('/[^A-Za-z_]/', '', (string) $status)), 0, 40)));
+        if ('' !== $why) {
+            $data['response'] = pSQL(substr(strip_tags('WhatsApp ' . $why), 0, 1000));
+        }
+
+        return Db::getInstance()->update(self::TABLE, $data, 'id_springedgesms_log = ' . (int) $id);
+    }
+
     public static function forOrder($idOrder, $limit = 10)
     {
         $rows = Db::getInstance()->executeS(

@@ -4,7 +4,7 @@
 set -e
 V=$1; P=$2; N=se-ps-$(echo "$V" | tr -d .); TAG=$(echo "$V" | tr -d .)
 HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"
-ADMIN=$(docker exec $N-shop sh -c 'ls /var/www/html | grep -E "^admin[a-z0-9]{10,}"')
+ADMIN=$(docker exec $N-shop sh -c 'ls /var/www/html | grep -E "^admin([a-z0-9]{10,})?$"')
 PW="docker run --rm --network host -v $HERE:/w -w /w -v $HERE/../../dist:/zip mcr.microsoft.com/playwright:v1.56.0-noble env TAG=$TAG BASE=http://localhost:$P ADMIN=$ADMIN"
 SQL="docker exec $N-db mariadb -uroot -prootpw prestashop"
 [ -d node_modules ] || docker run --rm -v "$HERE":/w -w /w node:22-alpine npm i --no-audit --no-fund >/dev/null

@@ -34,6 +34,13 @@ class SpringedgeSmsSettings
     const K_CACHE_HEADERS = 'SPRINGEDGESMS_C_HEADERS';
     const K_CACHE_TEMPLATES = 'SPRINGEDGESMS_C_TPL';
     const K_LAST_CLEANUP = 'SPRINGEDGESMS_LAST_CLEANUP';
+    const K_WA_PNID = 'SPRINGEDGESMS_WA_PNID';
+    const K_WA_WABA = 'SPRINGEDGESMS_WA_WABA';
+    const K_WA_BASE_URL = 'SPRINGEDGESMS_WA_BASE_URL';
+    const K_CACHE_WA = 'SPRINGEDGESMS_C_WA_TPL';
+
+    /** Channels of an event. SMS unless changed, so an update never changes what a shop sends. */
+    const CHANNELS = array('sms', 'whatsapp', 'whatsapp_sms', 'both');
 
     const DEFAULT_BASE_URL = 'https://web.springedge.com/api/';
 
@@ -47,6 +54,7 @@ class SpringedgeSmsSettings
             self::K_API_KEY, self::K_BASE_URL, self::K_SENDER, self::K_COUNTRY, self::K_ADMIN_PHONES,
             self::K_EVENTS, self::K_SECRET, self::K_CALLBACK, self::K_RETENTION, self::K_HALT,
             self::K_CACHE_HEADERS, self::K_CACHE_TEMPLATES, self::K_LAST_CLEANUP,
+            self::K_WA_PNID, self::K_WA_WABA, self::K_WA_BASE_URL, self::K_CACHE_WA,
         );
     }
 
@@ -149,11 +157,75 @@ class SpringedgeSmsSettings
             }
         }
 
+        $channel = isset($e['channel']) ? (string) $e['channel'] : 'sms';
+
         return array(
             'enabled' => empty($e['enabled']) ? 0 : 1,
             'template' => substr(trim((string) (isset($e['template']) ? $e['template'] : '')), 0, 2000),
             'slots' => $slots,
+            'channel' => in_array($channel, self::CHANNELS, true) ? $channel : 'sms',
+            'wa_template' => substr(trim((string) (isset($e['wa_template']) ? $e['wa_template'] : '')), 0, 600),
+            'wa_values' => self::cleanLines(isset($e['wa_values']) ? $e['wa_values'] : array(), 20),
+            'wa_header' => substr(trim(strip_tags((string) (isset($e['wa_header']) ? $e['wa_header'] : ''))), 0, 1000),
+            'wa_buttons' => self::cleanLines(isset($e['wa_buttons']) ? $e['wa_buttons'] : array(), 10),
         );
+    }
+
+    /**
+     * A list of short values from an array or from text with one value per line (blank lines dropped).
+     */
+    public static function cleanLines($v, $max)
+    {
+        if (!is_array($v)) {
+            $v = preg_split('/\r\n|\r|\n/', (string) $v);
+        }
+        $out = array();
+        foreach ($v as $line) {
+            $line = substr(trim(strip_tags((string) $line)), 0, 200);
+            if ('' !== $line && count($out) < $max) {
+                $out[] = $line;
+            }
+        }
+
+        return $out;
+    }
+
+    public static function usesSms($spec)
+    {
+        return 'whatsapp' !== $spec['channel'];
+    }
+
+    public static function usesWhatsApp($spec)
+    {
+        return 'sms' !== $spec['channel'];
+    }
+
+    /**
+     * Whether an event will send something: on, and every channel it uses has its template.
+     */
+    public static function isActive($spec)
+    {
+        return !empty($spec['enabled'])
+            && (!self::usesSms($spec) || '' !== $spec['template'])
+            && (!self::usesWhatsApp($spec) || '' !== $spec['wa_template']);
+    }
+
+    public static function waPhoneNumberId()
+    {
+        return trim((string) Configuration::get(self::K_WA_PNID));
+    }
+
+    public static function waWabaId()
+    {
+        return trim((string) Configuration::get(self::K_WA_WABA));
+    }
+
+    /**
+     * WhatsApp API address; empty means the library's default (https://web.springedge.com/api/whatsapp/v1).
+     */
+    public static function waBaseUrl()
+    {
+        return trim((string) Configuration::get(self::K_WA_BASE_URL));
     }
 
     public static function saveEvents(array $events)

@@ -84,6 +84,18 @@ On any order page there is a **SpringEdge SMS** box: choose a message and click 
 
 The log shows phone numbers partly hidden, and never stores the message text. Rows are deleted after the number of days you set (30 by default).
 
+## 7. WhatsApp (optional, from version 0.2.0)
+Your SpringEdge account must have WhatsApp turned on (same API key). Every message keeps going by SMS until you change it.
+1. In **WhatsApp (optional)**, enter the **Phone number ID** and **WABA ID** (SpringEdge panel: WhatsApp > Connections) and click **Save and check WhatsApp**. You see your WhatsApp number and how many approved templates you have.
+2. In **Messages**, change **Send by** for a row:
+   - **WhatsApp**: WhatsApp only.
+   - **WhatsApp, SMS if WhatsApp refuses**: the SMS goes only when WhatsApp did not send it (for example the number is not on WhatsApp). Never both.
+   - **WhatsApp and SMS**: both.
+3. Choose the **WhatsApp template**. Under it, type the values one per line, in the order of the template's variables (`{firstname}`, `{reference}` and the other fields work here too). If the template has a header, type its text or an `https://` link to the image or PDF. If it has buttons that end in a value (a link or a coupon code), type one value per line, in button order.
+4. Save, then send yourself a test from **Send a test WhatsApp**.
+
+WhatsApp messages appear in the SMS log as `wa_...` rows; **Refresh delivery status** updates them (sent, delivered, read, failed).
+
 ## If an SMS fails
 
 | Message | Do this |
@@ -96,6 +108,17 @@ The log shows phone numbers partly hidden, and never stores the message text. Ro
 | Promotional message outside 9 AM to 9 PM | Promotional headers cannot send at night. Use a transactional header for order messages |
 | Could not reach SpringEdge | Ask your host to allow outgoing HTTPS to web.springedge.com |
 | Phone number is missing or invalid | Correct the number in the customer's address |
+
+### If a WhatsApp message fails
+
+| Problem | Do this |
+|---|---|
+| Phone number ID or WABA ID is wrong | Copy both again from the SpringEdge panel (WhatsApp > Connections), then **Save and check WhatsApp** |
+| Template is not in the approved list | Click **Save and check WhatsApp** to load your approved templates again, then pick the template |
+| A value is missing | Type one value per line for every variable of the template (and for every button that ends in a value) |
+| The number is not on WhatsApp | Use **WhatsApp, SMS if WhatsApp refuses** so the customer gets an SMS instead |
+| Status `unknown` | SpringEdge did not answer clearly (timeout or server error). Nothing else is sent, so the customer is never charged twice; click **Refresh delivery status** later |
+| Could not read the WhatsApp templates | SpringEdge could not be reached. Orders still go through; check outgoing HTTPS to web.springedge.com |
 
 ## FAQ
 **Does it cost anything?** The module is free. Each SMS uses credits from your SpringEdge account.
