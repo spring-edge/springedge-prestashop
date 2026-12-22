@@ -1,6 +1,6 @@
-# SpringEdge SMS for PrestaShop
+# SpringEdge Messaging for PrestaShop: setup guide
 
-Send SMS from your PrestaShop store through your SpringEdge account: a message when an order reaches a status you choose (paid, shipped, delivered, cancelled, your own statuses), an alert to you for every new order, and a welcome message for new customers. You install one module from the back office.
+Send SMS and WhatsApp messages from your PrestaShop store through your SpringEdge account: a message when an order reaches a status you choose (paid, shipped, delivered, cancelled, your own statuses), an alert to you for every new order, and a welcome message for new customers. You install one module from the back office; WhatsApp is optional and covered in section 7.
 
 Works with PrestaShop 8.1, 8.2 and 9.0. Tested on 8.2 and 9.0.
 
@@ -19,7 +19,7 @@ Works with PrestaShop 8.1, 8.2 and 9.0. Tested on 8.2 and 9.0.
 
 ## 1. Install the module
 1. In the back office open **Modules > Module Manager**.
-2. Click **Upload a module** and choose the `springedgesms-<version>.zip` file from the [latest release](https://github.com/spring-edge/springedge-sms-prestashop/releases/latest) (do not unzip it).
+2. Click **Upload a module** and choose the `springedgesms-<version>.zip` file from the [latest release](https://github.com/spring-edge/springedge-prestashop/releases/latest) (do not unzip it).
 3. When it says "Module installed", click **Configure**.
 
 ## 2. Connect your account

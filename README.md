@@ -1,10 +1,12 @@
-# SpringEdge SMS for PrestaShop
+# SpringEdge Messaging for PrestaShop
 
-[![Tests](https://github.com/spring-edge/springedge-sms-prestashop/actions/workflows/ci.yml/badge.svg)](https://github.com/spring-edge/springedge-sms-prestashop/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/spring-edge/springedge-sms-prestashop)](https://github.com/spring-edge/springedge-sms-prestashop/releases/latest)
+[![Tests](https://github.com/spring-edge/springedge-prestashop/actions/workflows/ci.yml/badge.svg)](https://github.com/spring-edge/springedge-prestashop/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/spring-edge/springedge-prestashop)](https://github.com/spring-edge/springedge-prestashop/releases/latest)
 [![License: AFL-3.0](https://img.shields.io/badge/license-AFL--3.0-blue.svg)](LICENSE)
 
-Send DLT-compliant SMS from your [PrestaShop](https://www.prestashop-project.org) store through your [SpringEdge](https://www.springedge.com) account: a message when an order reaches a status you choose, an alert to you for every new order, and a welcome SMS for new customers, with a delivery log in the back office. From 0.2.0 each message can also go by **WhatsApp** (off by default).
+**SMS and WhatsApp messaging for [PrestaShop](https://www.prestashop-project.org) 8 and 9**, through your [SpringEdge](https://www.springedge.com) account. Send a DLT-compliant message when an order reaches a status you choose, an alert to you for every new order, and a welcome message for new customers, with a delivery log in the back office. Each message can go by SMS, WhatsApp (optional, from 0.2.0) or both.
+
+The module installs as **SpringEdge SMS** (folder `springedgesms`) in the PrestaShop back office.
 
 ## Features
 
@@ -32,7 +34,7 @@ Send DLT-compliant SMS from your [PrestaShop](https://www.prestashop-project.org
 
 ## Installation
 
-1. Download `springedgesms-<version>.zip` from the [latest release](https://github.com/spring-edge/springedge-sms-prestashop/releases/latest). Do not unzip it.
+1. Download `springedgesms-<version>.zip` from the [latest release](https://github.com/spring-edge/springedge-prestashop/releases/latest). Do not unzip it.
 2. In the back office open **Modules > Module Manager > Upload a module** and choose the zip.
 3. When it says "Module installed", click **Configure**.
 
@@ -93,7 +95,7 @@ The same runs pass on PrestaShop 8.2 (`up.sh 8.2 8182`, `e2e.sh 8.2 8182`, `wa-e
 ## Support
 
 - Email: [contact@springedge.com](mailto:contact@springedge.com)
-- Bugs and feature requests: [GitHub issues](https://github.com/spring-edge/springedge-sms-prestashop/issues)
+- Bugs and feature requests: [GitHub issues](https://github.com/spring-edge/springedge-prestashop/issues)
 - Security issues: see [SECURITY.md](SECURITY.md)
 
 ## License
