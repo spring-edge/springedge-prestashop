@@ -32,7 +32,7 @@ class SpringedgeSms extends Module
     {
         $this->name = 'springedgesms';
         $this->tab = 'emailing';
-        $this->version = '0.2.0';
+        $this->version = '0.2.1';
         $this->author = 'Spring Edge';
         $this->need_instance = 0;
         $this->bootstrap = true;

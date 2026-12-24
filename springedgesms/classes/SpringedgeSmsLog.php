@@ -89,7 +89,7 @@ class SpringedgeSmsLog
         return Db::getInstance()->update(self::TABLE, array(
             'updated_at' => self::now(),
             'status' => pSQL(strtolower($status) === $status ? substr($status, 0, 40) : self::cleanStatus($status)),
-            'message_id' => pSQL(substr(preg_replace('/[^A-Za-z0-9_.-]/', '', (string) $messageId), 0, 100)),
+            'message_id' => pSQL(substr(preg_replace('~[^A-Za-z0-9_.=+/-]~', '', (string) $messageId), 0, 100)),
             'response' => pSQL(substr(strip_tags((string) $response), 0, 1000)),
         ), 'id_springedgesms_log = ' . (int) $id);
     }
@@ -110,7 +110,7 @@ class SpringedgeSmsLog
     public static function updateDelivery($id, $recipient, $status, $messageId = '')
     {
         $id = (int) $id;
-        $messageId = substr(preg_replace('/[^A-Za-z0-9_.-]/', '', (string) $messageId), 0, 100);
+        $messageId = substr(preg_replace('~[^A-Za-z0-9_.=+/-]~', '', (string) $messageId), 0, 100);
         $db = Db::getInstance();
         if ($id > 0) {
             $row = $db->getRow('SELECT id_springedgesms_log, phone, message_id FROM `' . _DB_PREFIX_ . self::TABLE . '` WHERE id_springedgesms_log = ' . $id);

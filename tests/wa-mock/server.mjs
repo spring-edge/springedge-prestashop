@@ -300,7 +300,7 @@ export function createServer() {
             return metaError(res, 400, 131047, 'The 24-hour window is closed: WhatsApp only allows a template until the customer writes again.');
           }
           if (p.type === 'text' && (!p.text?.body || p.text.body.length > 4096)) return metaError(res, 400, 100, 'text.body is required');
-          const id = 'wamid.MOCK' + randomBytes(6).toString('hex');
+          const id = 'wamid.MOCK' + randomBytes(6).toString('hex') + '=='; // real ids end in base64 padding
           state.sends++;
           reply = { messaging_product: 'whatsapp', contacts: [{ input: p.to, wa_id: p.to.replace('+', '') }],
             messages: [p.type === 'template' ? { id, message_status: 'accepted' } : { id }] };

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026-12-24)
+
+- Fixed: **Refresh delivery status** now works for WhatsApp messages. 0.2.0 saved the WhatsApp message ID without its last characters (`==`), so SpringEdge could not find the message and the status stayed at "accepted". Sending was not affected.
+- WhatsApp messages sent with 0.2.0 keep their last saved status; messages sent from 0.2.1 on are updated.
+
 ## 0.2.0 (2026-12-20)
 
 - **WhatsApp per message** (off by default; a 0.1 shop keeps sending exactly what it sent before): send by SMS, WhatsApp, WhatsApp with SMS only if WhatsApp refuses, or both.
